@@ -71,3 +71,5 @@ go run . -d "postgres://velobos:test@127.0.0.1:5432/velobos?sslmode=disable"
 13 shortenertest -test.v -test.run=^TestIteration13$ -binary-path=cmd/shortener/shortener -server-port=8080 -database-dsn "postgres://velobos:test@127.0.0.1:5432/velobos?sslmode=disable"
 
 14 shortenertest -test.v -test.run=^TestIteration14$ -binary-path=cmd/shortener/shortener -database-dsn "postgres://velobos:test@127.0.0.1:5432/velobos?sslmode=disable"
+
+15 shortenertest -test.v -test.run=^TestIteration15$ -binary-path=cmd/shortener/shortener -database-dsn "postgres://velobos:test@127.0.0.1:5432/velobos?sslmode=disable"

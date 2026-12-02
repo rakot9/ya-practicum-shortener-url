@@ -22,7 +22,10 @@ func initRepository(configParams config.Flags) service.URLRepository {
 
 // Инициализация хендлера с mock сервисом
 func setupTestHandler(configParams config.Flags, storageRepo service.URLRepository, txm *txctx.TxManager, logger *zap.Logger) *handler.Handler {
-	service := service.NewURLService(storageRepo, txm)
+	userRepo := repository.NewUserRepository(txm.GetPool())
+	userContext := service.NewUserService(userRepo)
+
+	service := service.NewURLService(storageRepo, txm, userContext)
 
 	cfg := &handler.FlagEnv{
 		FlagRunAddr:           configParams.FlagRunAddr,
