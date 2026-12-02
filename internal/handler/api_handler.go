@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+
+	// "fmt"
 
 	"net/http"
 	"net/url"
@@ -39,13 +42,14 @@ func (h *Handler) APIShortURL(res http.ResponseWriter, req *http.Request) {
 		http.Error(res, err.Error(), http.StatusBadRequest)
 		return
 	}
+
 	// десериализуем JSON
 	if err = json.Unmarshal(buf.Bytes(), &shortURL); err != nil {
 		http.Error(res, err.Error(), http.StatusBadRequest)
 		return
 	}
 
-	key, err := h.urlService.ShortenURL(req.Context(), shortURL.URL, "")
+	key, err := h.UrlService.ShortenURL(req.Context(), shortURL.URL, "")
 
 	isSetOriginalURLInStorage := false
 	if err != nil {
@@ -129,7 +133,7 @@ func (h *Handler) APIShortURLBatch(res http.ResponseWriter, req *http.Request) {
 
 	var BatchShortURLResponseItems []model.BatchResponseItem
 
-	BatchShortURLResponseItems, err = h.urlService.ShortenBatch(req.Context(), batchRequestItems, h.logger, h.flagEnv.FlagRunShorternerAddr)
+	BatchShortURLResponseItems, err = h.UrlService.ShortenBatch(req.Context(), batchRequestItems, h.logger, h.flagEnv.FlagRunShorternerAddr)
 
 	var isSetOriginalURLInStorage = false
 
@@ -174,4 +178,80 @@ func (h *Handler) APIShortURLBatch(res http.ResponseWriter, req *http.Request) {
 	}
 
 	res.Write(resp)
+}
+
+func (h *Handler) APIUserURLs(res http.ResponseWriter, req *http.Request) {
+
+	var BatchResponseUserURLItems []model.BatchResponseUserURLItem
+
+	BatchResponseUserURLItems, err := h.UrlService.GetUserURLs(req.Context(), h.flagEnv.FlagRunShorternerAddr)
+
+	if err != nil {
+		http.Error(res, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	res.Header().Set("Content-Type", "application/json")
+
+	if len(BatchResponseUserURLItems) == 0 {
+		res.WriteHeader(http.StatusNoContent)
+		return
+	}
+
+	resp, err := json.Marshal(BatchResponseUserURLItems)
+	if err != nil {
+		http.Error(res, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	res.WriteHeader(http.StatusOK)
+	res.Write(resp)
+}
+
+func (h *Handler) APIUserURLsDelete(res http.ResponseWriter, req *http.Request) {
+	if !strings.Contains(req.Header.Get("Content-Type"), "application/json") {
+		http.Error(res, "Неверный http метод запроса", http.StatusBadRequest)
+		return
+	}
+
+	var buf bytes.Buffer
+
+	req.Body = http.MaxBytesReader(res, req.Body, 1048576)
+	defer req.Body.Close()
+
+	_, err := buf.ReadFrom(req.Body)
+	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+
+		if errors.As(err, &maxBytesErr) {
+			http.Error(res, "Request Entity Too Large", http.StatusRequestEntityTooLarge)
+			return
+		}
+
+		http.Error(res, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	// десериализуем JSON
+	var batchRequestItems []string
+	if err = json.Unmarshal(buf.Bytes(), &batchRequestItems); err != nil {
+		http.Error(res, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if len(batchRequestItems) == 0 {
+		http.Error(res, "Список URL пуст", http.StatusBadRequest)
+		return
+	}
+
+	fmt.Println(batchRequestItems)
+
+	_, err = h.UrlService.DeleteUserURLs(req.Context(), batchRequestItems)
+
+	if err != nil {
+		http.Error(res, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	res.WriteHeader(http.StatusAccepted)
 }

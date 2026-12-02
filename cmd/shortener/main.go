@@ -64,7 +64,12 @@ func main() {
 }
 
 func (app *application) configureHandler(storageRepo service.URLRepository) *handler.Handler {
-	service := service.NewURLService(storageRepo, app.txm)
+
+	// Инициализируем функционал получения пользователя из контекста
+	userRepo := repository.NewUserRepository(app.txm.GetPool())
+	userContext := service.NewUserService(userRepo)
+
+	service := service.NewURLService(storageRepo, app.txm, userContext)
 
 	cfg := &handler.FlagEnv{
 		FlagRunAddr:           app.configParams.FlagRunAddr,
