@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
 );
 
 ALTER TABLE shortener 
-ADD COLUMN user_id INTEGER,
+ADD COLUMN IF NOT EXISTS user_id INTEGER,
 ADD CONSTRAINT fk_url_user 
     FOREIGN KEY (user_id) 
     REFERENCES "users"(id) 

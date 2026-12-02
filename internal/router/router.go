@@ -22,6 +22,7 @@ func Router(h *handler.Handler, zapLogger *zap.Logger) chi.Router {
 	r.Post("/api/shorten", h.APIShortURL)
 	r.Post("/api/shorten/batch", h.APIShortURLBatch)
 	r.Get("/api/user/urls", h.APIUserURLs)
+	r.Delete("/api/user/urls", h.APIUserURLsDelete)
 
 	r.Get("/{id}", h.PageByID)
 	r.Get("/ping", h.PingDB)

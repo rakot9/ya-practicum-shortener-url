@@ -4,6 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+
+	// "fmt"
 
 	"net/http"
 	"net/url"
@@ -203,4 +206,52 @@ func (h *Handler) APIUserURLs(res http.ResponseWriter, req *http.Request) {
 
 	res.WriteHeader(http.StatusOK)
 	res.Write(resp)
+}
+
+func (h *Handler) APIUserURLsDelete(res http.ResponseWriter, req *http.Request) {
+	if !strings.Contains(req.Header.Get("Content-Type"), "application/json") {
+		http.Error(res, "Неверный http метод запроса", http.StatusBadRequest)
+		return
+	}
+
+	var buf bytes.Buffer
+
+	req.Body = http.MaxBytesReader(res, req.Body, 1048576)
+	defer req.Body.Close()
+
+	_, err := buf.ReadFrom(req.Body)
+	if err != nil {
+		var maxBytesErr *http.MaxBytesError
+
+		if errors.As(err, &maxBytesErr) {
+			http.Error(res, "Request Entity Too Large", http.StatusRequestEntityTooLarge)
+			return
+		}
+
+		http.Error(res, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	// десериализуем JSON
+	var batchRequestItems []string
+	if err = json.Unmarshal(buf.Bytes(), &batchRequestItems); err != nil {
+		http.Error(res, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	if len(batchRequestItems) == 0 {
+		http.Error(res, "Список URL пуст", http.StatusBadRequest)
+		return
+	}
+
+	fmt.Println(batchRequestItems)
+
+	_, err = h.UrlService.DeleteUserURLs(req.Context(), batchRequestItems)
+
+	if err != nil {
+		http.Error(res, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	res.WriteHeader(http.StatusAccepted)
 }

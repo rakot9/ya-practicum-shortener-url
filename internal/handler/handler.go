@@ -106,7 +106,7 @@ func (h *Handler) MainPage(res http.ResponseWriter, req *http.Request) {
 func (h *Handler) PageByID(res http.ResponseWriter, req *http.Request) {
 	id := chi.URLParam(req, "id")
 
-	url, err := h.UrlService.GetURL(req.Context(), id)
+	url, isDeleted, err := h.UrlService.GetURL(req.Context(), id)
 
 	if err != nil {
 		if errors.Is(err, repository.ErrNotFound) {
@@ -119,6 +119,11 @@ func (h *Handler) PageByID(res http.ResponseWriter, req *http.Request) {
 		res.WriteHeader(http.StatusInternalServerError)
 		res.Write([]byte(http.StatusText(http.StatusInternalServerError)))
 
+		return
+	}
+
+	if isDeleted {
+		res.WriteHeader(http.StatusGone)
 		return
 	}
 

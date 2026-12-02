@@ -12,6 +12,7 @@ type Shortener struct {
 	ShortURL      string    `db:"short_url"`
 	OriginalURL   string    `db:"original_url"`
 	CreatedAt     time.Time `db:"created_at"`
+	DeletedFlag   bool      `db:"is_deleted"`
 }
 
 type User struct {
